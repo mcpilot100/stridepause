@@ -24,6 +24,7 @@ export function resetTreadmillState(run: ActiveRun) {
   run.distanceM = 0;
   run.mileMoving = [];
   run.fuelCount = 0;
+  run.halfMarks = 0;
   run.paused = false;
   run.pauses = [];
   run.countedSteps = 0;
@@ -109,6 +110,7 @@ function applySample(run: ActiveRun, prev: StepSample, sample: StepSample, setti
 
 const SILENT: Settings = {
   voiceMiles: false,
+  voiceHalfMiles: false,
   fuelEnabled: false,
   fuelMode: 'time',
   fuelMinutes: 30,
