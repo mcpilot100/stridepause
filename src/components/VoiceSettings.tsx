@@ -11,6 +11,7 @@ import {
   type Settings,
 } from '../settings';
 import { say } from '../speech';
+import { halfMilePhrase } from '../tracking/cues';
 
 const C = {
   card: '#12170F',
@@ -50,6 +51,17 @@ export function VoiceSettings() {
             say('Mile 1. Split 8 minutes 32 seconds. Average pace 8 minutes 32 seconds per mile.')
           }
         >
+          <Text style={st.link}>🔊 Hear a sample</Text>
+        </Pressable>
+        <View style={st.divider} />
+        <Row label="Half-mile distance" sub="Total distance only, at 0.5, 1.5, 2.5 miles…">
+          <Switch
+            value={s.voiceHalfMiles}
+            onValueChange={(v) => update({ voiceHalfMiles: v })}
+            trackColor={{ true: C.lime, false: C.border }}
+          />
+        </Row>
+        <Pressable onPress={() => say(halfMilePhrase(5))}>
           <Text style={st.link}>🔊 Hear a sample</Text>
         </Pressable>
       </View>
@@ -174,6 +186,7 @@ const st = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   rowLabel: { color: C.text, fontSize: 15, fontWeight: '600' },
   rowSub: { color: C.muted, fontSize: 12, marginTop: 2 },
+  divider: { height: 1, backgroundColor: C.border, marginVertical: 14 },
   link: { color: C.muted, fontSize: 13, marginTop: 12 },
   label: { color: C.muted, fontSize: 13, marginTop: 14, marginBottom: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

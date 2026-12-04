@@ -37,6 +37,7 @@ export function beginRun(mode: RunMode = 'outdoor', strideM?: number): Promise<A
       lastGood: null,
       mileMoving: [],
       fuelCount: 0,
+      halfMarks: 0,
       paused: false,
       stillSince: null,
       movingStreak: 0,

@@ -144,6 +144,16 @@ export function dueCues(run: ActiveRun, milesBefore: number, now: number, settin
     );
   }
 
+  // Half-mile distance (no pace), at 0.5, 1.5, 2.5 … miles. The count is kept up to date
+  // even with the setting off, so turning it on mid-run doesn't announce an old mark.
+  run.halfMarks ??= 0;
+  const halves = Math.floor((run.distanceM ?? 0) / (METERS_PER_MILE / 2));
+  const marks = Math.floor((halves + 1) / 2); // half marks passed: 1 at 0.5 mi, 2 at 1.5 mi …
+  if (marks > run.halfMarks) {
+    run.halfMarks = marks;
+    if (settings.voiceHalfMiles) phrases.push(halfMilePhrase(marks - 1));
+  }
+
   // Fuel reminder, counted on moving time so stops don't trigger it early.
   if (settings.fuelEnabled) {
     const due =
@@ -157,6 +167,13 @@ export function dueCues(run: ActiveRun, milesBefore: number, now: number, settin
   }
 
   return phrases;
+}
+
+/** "Total distance: 5 and a half miles." for the half mark after `wholeMiles` miles. */
+export function halfMilePhrase(wholeMiles: number): string {
+  return wholeMiles === 0
+    ? 'Total distance: half a mile.'
+    : `Total distance: ${wholeMiles} and a half miles.`;
 }
 
 /** Epoch time at which the run had `moving` ms of moving time (inverse of movingMsAt). */
