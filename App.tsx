@@ -291,7 +291,7 @@ function RunScreen() {
               <TreadmillCard settings={settings} />
             </View>
           ) : null}
-          <VoiceSettings />
+          <VoiceSettings locked={tracking} />
         </View>
 
         {tab === 'history' ? (
