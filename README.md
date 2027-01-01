@@ -26,7 +26,7 @@ For indoor runs, including curved, self-powered treadmills (air runners) where t
   - Android: a small native module (`modules/step-counter`) listens to the phone's hardware step counter. Unlike expo-sensors' Pedometer, it keeps listening when the app is in the background.
 - **Background:** treadmill runs use the same background location service as outdoor runs (Android notification, iPhone location pill). The GPS fixes are thrown away; the service is only there to keep the app awake and read the step counter about once a second.
 - **Auto-pause:** no steps for 8 seconds pauses the run (back-dated to your last step). Six steps in a row resumes it. The wait before your first steps isn't counted or announced.
-- **Calibration:** the stride starts at an estimated 39.4 in (1.0 m). After a run, open it under Saved runs and enter the distance from the treadmill's screen (or a known course). The run is recalculated and the new stride is used for future treadmill runs. Recalibrate anytime.
+- **Calibration:** the stride starts at an estimated 39.4 in (1.0 m). After a run, open it in the History tab and enter the distance from the treadmill's screen (or a known course). The run is recalculated and the new stride is used for future treadmill runs. Recalibrate anytime.
 - Keep the phone on your body (pocket, waistband, armband). On the treadmill console it won't see any steps.
 
 Treadmill mode needs a new build (it adds a native module and the Motion & Fitness / Physical activity permission), so it won't work in an older build or in Expo Go.
@@ -54,7 +54,7 @@ The first iOS build asks you to sign in with your Apple Developer account so EAS
 1. Open the app and tap **Start run**. Allow location, and choose **Always** (iPhone) or **Allow all the time** (Android).
 2. Start walking or running, then switch to Spotify, or lock the phone, for a few minutes.
 3. Come back to StridePause. A green card should say how many GPS points were recorded while the app was hidden.
-4. Tap **Stop & save run**. The run appears under Saved runs.
+4. Press and hold **Hold to stop & save** for 2 seconds (a tap does nothing, so a pocket can't end a run). The run appears in the **History** tab. Slide a run right to delete it.
 
 If the card is red (0 points), check the location permission. On Android, also set battery usage for StridePause to **Unrestricted** (Settings → Apps → StridePause → Battery).
 

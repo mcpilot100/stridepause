@@ -11,7 +11,9 @@ import {
 } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
+import { HoldButton } from './src/components/HoldButton';
 import { RunDetail, runMovingMs } from './src/components/RunDetail';
+import { SwipeToDelete } from './src/components/SwipeToDelete';
 import { TreadmillCard } from './src/components/TreadmillCard';
 import { VoiceSettings } from './src/components/VoiceSettings';
 import { DEFAULT_SETTINGS, loadSettings, updateSettings, type Settings } from './src/settings';
@@ -24,7 +26,7 @@ import {
   stopTracking,
 } from './src/tracking/controller';
 import { formatDuration, formatPace, metersToMiles, totalDistanceM } from './src/tracking/geo';
-import { getActiveRun, getRunHistory, tickSteps } from './src/tracking/runStore';
+import { deleteRun, getActiveRun, getRunHistory, tickSteps } from './src/tracking/runStore';
 import { currentCadence } from './src/tracking/treadmill';
 import type { ActiveRun, RunMode, SavedRun } from './src/tracking/types';
 
@@ -35,10 +37,10 @@ const C = {
   text: '#F2F5EE',
   muted: '#8A9483',
   lime: '#B8F04A',
-  limeDim: '#2A3A12',
-  red: '#E5484D',
   amber: '#F5B841',
 };
+
+type Tab = 'settings' | 'history';
 
 export default function App() {
   return (
@@ -55,6 +57,9 @@ function RunScreen() {
   const [history, setHistory] = useState<SavedRun[]>([]);
   const [openRun, setOpenRun] = useState<SavedRun | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<Tab>('settings');
+  // True while holding Stop or swiping a run, so the page can't scroll and cancel it.
+  const [gesturing, setGesturing] = useState(false);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
 
   const reloadSettings = useCallback(() => loadSettings().then(setSettings), []);
@@ -139,6 +144,24 @@ function RunScreen() {
     }
   };
 
+  const onDelete = (r: SavedRun) => {
+    Alert.alert(
+      'Delete this run?',
+      `${formatRunDate(r)}, ${metersToMiles(r.distanceM).toFixed(2)} mi. This can't be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () =>
+            deleteRun(r.id)
+              .then(setHistory)
+              .catch((e) => Alert.alert('Could not delete run', String(e))),
+        },
+      ],
+    );
+  };
+
   const points = run?.points ?? [];
   const distanceM = run?.distanceM ?? totalDistanceM(points);
   const moving = run ? movingMsAt(run, now) : 0;
@@ -169,7 +192,7 @@ function RunScreen() {
   return (
     <SafeAreaView style={s.root}>
       <StatusBar style="light" />
-      <ScrollView contentContainerStyle={s.content}>
+      <ScrollView contentContainerStyle={s.content} scrollEnabled={!gesturing}>
         <Text style={s.eyebrow}>STRIDE</Text>
         <Text style={s.title}>Today's run</Text>
 
@@ -226,60 +249,97 @@ function RunScreen() {
           <Stat label="PAUSED" value={formatDuration(pausedMs)} />
         </View>
 
-        <Pressable
-          disabled={busy}
-          onPress={tracking ? onStop : onStart}
-          style={({ pressed }) => [
-            s.button,
-            tracking ? s.buttonStop : s.buttonStart,
-            (pressed || busy) && { opacity: 0.7 },
-          ]}
-        >
-          <Text style={[s.buttonText, tracking && { color: C.text }]}>
-            {tracking ? 'Stop & save run' : 'Start run'}
-          </Text>
-        </Pressable>
+        {tracking ? (
+          <HoldButton
+            label={busy ? 'Saving…' : 'Hold to stop & save'}
+            holdingLabel="Keep holding…"
+            hint="Press and hold for 2 seconds"
+            disabled={busy}
+            onHold={onStop}
+            onHoldingChange={setGesturing}
+          />
+        ) : (
+          <Pressable
+            disabled={busy}
+            onPress={onStart}
+            style={({ pressed }) => [s.button, (pressed || busy) && { opacity: 0.7 }]}
+          >
+            <Text style={s.buttonText}>Start run</Text>
+          </Pressable>
+        )}
 
-        {treadmill && !tracking ? (
-          <View style={{ marginTop: 28 }}>
-            <TreadmillCard settings={settings} />
-          </View>
-        ) : null}
+        <View style={s.tabs} accessibilityRole="tablist">
+          {(['settings', 'history'] as const).map((k) => (
+            <Pressable
+              key={k}
+              onPress={() => setTab(k)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === k }}
+              style={[s.tab, tab === k && s.tabOn]}
+            >
+              <Text style={[s.tabText, tab === k && { color: C.text }]}>
+                {k === 'settings' ? 'Settings' : 'History'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
 
-        <View style={{ marginTop: 28 }}>
+        {/* Hidden rather than unmounted, so the switches don't flash their defaults on return. */}
+        <View style={tab !== 'settings' && { display: 'none' }}>
+          {treadmill && !tracking ? (
+            <View style={{ marginBottom: 20 }}>
+              <TreadmillCard settings={settings} />
+            </View>
+          ) : null}
           <VoiceSettings />
         </View>
 
-        {history.length > 0 && (
+        {tab === 'history' ? (
           <>
-            <Text style={[s.eyebrow, { marginTop: 28 }]}>SAVED RUNS</Text>
-            {history.slice(0, 10).map((r) => (
-              <Pressable
+            <Text style={s.hint}>
+              {history.length === 0
+                ? 'No saved runs yet.'
+                : tracking
+                  ? 'Deleting is off while a run is going.'
+                  : 'Tap a run for details. Slide it right to delete.'}
+            </Text>
+            {history.map((r) => (
+              <SwipeToDelete
                 key={r.id}
-                onPress={() => setOpenRun(r)}
-                style={({ pressed }) => [s.historyRow, pressed && { opacity: 0.7 }]}
+                enabled={!tracking}
+                onDelete={() => onDelete(r)}
+                onSwipingChange={setGesturing}
               >
-                <Text style={s.historyDate}>
-                  {new Date(r.startedAt).toLocaleString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                    hour: 'numeric',
-                    minute: '2-digit',
-                  })}
-                  {r.mode === 'treadmill' ? '  ·  TREADMILL' : ''}
-                </Text>
-                <Text style={s.historyMain}>
-                  {metersToMiles(r.distanceM).toFixed(2)} mi ·{' '}
-                  {formatDuration(runMovingMs(r))} · {formatPace(runMovingMs(r), r.distanceM)}/mi
-                </Text>
-                <Text style={s.chevron}>›</Text>
-              </Pressable>
+                <Pressable
+                  onPress={() => setOpenRun(r)}
+                  style={({ pressed }) => [s.historyRow, pressed && { backgroundColor: C.border }]}
+                >
+                  <Text style={s.historyDate}>
+                    {formatRunDate(r)}
+                    {r.mode === 'treadmill' ? '  ·  TREADMILL' : ''}
+                  </Text>
+                  <Text style={s.historyMain}>
+                    {metersToMiles(r.distanceM).toFixed(2)} mi ·{' '}
+                    {formatDuration(runMovingMs(r))} · {formatPace(runMovingMs(r), r.distanceM)}/mi
+                  </Text>
+                  <Text style={s.chevron}>›</Text>
+                </Pressable>
+              </SwipeToDelete>
             ))}
           </>
-        )}
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
+}
+
+function formatRunDate(r: SavedRun): string {
+  return new Date(r.startedAt).toLocaleString(undefined, {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  });
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
@@ -336,12 +396,33 @@ const s = StyleSheet.create({
   stat: { flex: 1, alignItems: 'center', paddingVertical: 16 },
   statValue: { color: C.text, fontSize: 20, fontWeight: '700', ...mono },
   statLabel: { color: C.muted, fontSize: 10, letterSpacing: 1.5, marginTop: 4 },
-  button: { marginTop: 24, borderRadius: 999, paddingVertical: 16, alignItems: 'center' },
-  buttonStart: { backgroundColor: C.lime },
-  buttonStop: { backgroundColor: 'transparent', borderWidth: 1, borderColor: C.red },
+  button: {
+    marginTop: 24,
+    borderRadius: 999,
+    paddingVertical: 16,
+    alignItems: 'center',
+    backgroundColor: C.lime,
+  },
   buttonText: { color: '#0B0F0A', fontSize: 16, fontWeight: '700' },
+  tabs: {
+    flexDirection: 'row',
+    marginTop: 28,
+    marginBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: C.border,
+  },
+  tab: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 12,
+    marginBottom: -1,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  tabOn: { borderBottomColor: C.lime },
+  tabText: { color: C.muted, fontSize: 15, fontWeight: '700' },
+  hint: { color: C.muted, fontSize: 12, textAlign: 'center' },
   historyRow: {
-    marginTop: 10,
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
