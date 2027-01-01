@@ -22,7 +22,8 @@ const C = {
   limeDim: '#2A3A12',
 };
 
-export function VoiceSettings() {
+/** `locked` (during a run) shows the settings but ignores touches, so a pocket can't change them. */
+export function VoiceSettings({ locked }: { locked: boolean }) {
   const [s, setS] = useState<Settings>(DEFAULT_SETTINGS);
 
   useEffect(() => {
@@ -30,101 +31,105 @@ export function VoiceSettings() {
   }, []);
 
   const update = (patch: Partial<Settings>) => {
+    if (locked) return; // screen readers can still reach the switches
     const next = { ...s, ...patch };
     setS(next);
     updateSettings(patch);
   };
 
   return (
-    <View>
-      <Text style={st.eyebrow}>VOICE</Text>
-      <View style={st.card}>
-        <Row label="Mile updates" sub="Split and average pace at every mile">
-          <Switch
-            value={s.voiceMiles}
-            onValueChange={(v) => update({ voiceMiles: v })}
-            trackColor={{ true: C.lime, false: C.border }}
-          />
-        </Row>
-        <Pressable
-          onPress={() =>
-            say('Mile 1. Split 8 minutes 32 seconds. Average pace 8 minutes 32 seconds per mile.')
-          }
-        >
-          <Text style={st.link}>🔊 Hear a sample</Text>
-        </Pressable>
-        <View style={st.divider} />
-        <Row label="Half-mile distance" sub="Total distance only, at 0.5, 1.5, 2.5 miles…">
-          <Switch
-            value={s.voiceHalfMiles}
-            onValueChange={(v) => update({ voiceHalfMiles: v })}
-            trackColor={{ true: C.lime, false: C.border }}
-          />
-        </Row>
-        <Pressable onPress={() => say(halfMilePhrase(5))}>
-          <Text style={st.link}>🔊 Hear a sample</Text>
-        </Pressable>
-      </View>
-
-      <Text style={[st.eyebrow, { marginTop: 20 }]}>FUEL REMINDERS</Text>
-      <View style={st.card}>
-        <Row label="Fuel reminders">
-          <Switch
-            value={s.fuelEnabled}
-            onValueChange={(v) => update({ fuelEnabled: v })}
-            trackColor={{ true: C.lime, false: C.border }}
-          />
-        </Row>
-
-        {s.fuelEnabled && (
-          <>
-            <Segmented
-              options={[
-                { key: 'time', label: 'TIME' },
-                { key: 'distance', label: 'DISTANCE' },
-              ]}
-              value={s.fuelMode}
-              onChange={(k) => update({ fuelMode: k as Settings['fuelMode'] })}
+    <View pointerEvents={locked ? 'none' : 'auto'}>
+      {locked ? <Text style={st.locked}>🔒 Locked while a run is going</Text> : null}
+      <View style={locked && { opacity: 0.45 }}>
+        <Text style={st.eyebrow}>VOICE</Text>
+        <View style={st.card}>
+          <Row label="Mile updates" sub="Split and average pace at every mile">
+            <Switch
+              value={s.voiceMiles}
+              onValueChange={(v) => update({ voiceMiles: v })}
+              trackColor={{ true: C.lime, false: C.border }}
             />
+          </Row>
+          <Pressable
+            onPress={() =>
+              say('Mile 1. Split 8 minutes 32 seconds. Average pace 8 minutes 32 seconds per mile.')
+            }
+          >
+            <Text style={st.link}>🔊 Hear a sample</Text>
+          </Pressable>
+          <View style={st.divider} />
+          <Row label="Half-mile distance" sub="Total distance only, at 0.5, 1.5, 2.5 miles…">
+            <Switch
+              value={s.voiceHalfMiles}
+              onValueChange={(v) => update({ voiceHalfMiles: v })}
+              trackColor={{ true: C.lime, false: C.border }}
+            />
+          </Row>
+          <Pressable onPress={() => say(halfMilePhrase(5))}>
+            <Text style={st.link}>🔊 Hear a sample</Text>
+          </Pressable>
+        </View>
 
-            <Text style={st.label}>Remind me every</Text>
-            <View style={st.chips}>
-              {s.fuelMode === 'time'
-                ? FUEL_MINUTE_OPTIONS.map((m) => (
-                    <Chip
-                      key={m}
-                      label={`${m} min`}
-                      on={s.fuelMinutes === m}
-                      onPress={() => update({ fuelMinutes: m })}
-                    />
-                  ))
-                : FUEL_MILE_OPTIONS.map((m) => (
-                    <Chip
-                      key={m}
-                      label={m === 1 ? 'mile' : `${m} mi`}
-                      on={s.fuelMiles === m}
-                      onPress={() => update({ fuelMiles: m })}
-                    />
-                  ))}
-            </View>
+        <Text style={[st.eyebrow, { marginTop: 20 }]}>FUEL REMINDERS</Text>
+        <View style={st.card}>
+          <Row label="Fuel reminders">
+            <Switch
+              value={s.fuelEnabled}
+              onValueChange={(v) => update({ fuelEnabled: v })}
+              trackColor={{ true: C.lime, false: C.border }}
+            />
+          </Row>
 
-            <Text style={st.label}>Say</Text>
-            <View style={st.chips}>
-              {FUEL_MESSAGES.map((msg) => (
-                <Chip
-                  key={msg}
-                  label={msg}
-                  on={s.fuelMessage === msg}
-                  onPress={() => update({ fuelMessage: msg })}
-                />
-              ))}
-            </View>
+          {s.fuelEnabled && (
+            <>
+              <Segmented
+                options={[
+                  { key: 'time', label: 'TIME' },
+                  { key: 'distance', label: 'DISTANCE' },
+                ]}
+                value={s.fuelMode}
+                onChange={(k) => update({ fuelMode: k as Settings['fuelMode'] })}
+              />
 
-            <Pressable onPress={() => say(s.fuelMessage)}>
-              <Text style={st.link}>🔊 Hear it</Text>
-            </Pressable>
-          </>
-        )}
+              <Text style={st.label}>Remind me every</Text>
+              <View style={st.chips}>
+                {s.fuelMode === 'time'
+                  ? FUEL_MINUTE_OPTIONS.map((m) => (
+                      <Chip
+                        key={m}
+                        label={`${m} min`}
+                        on={s.fuelMinutes === m}
+                        onPress={() => update({ fuelMinutes: m })}
+                      />
+                    ))
+                  : FUEL_MILE_OPTIONS.map((m) => (
+                      <Chip
+                        key={m}
+                        label={m === 1 ? 'mile' : `${m} mi`}
+                        on={s.fuelMiles === m}
+                        onPress={() => update({ fuelMiles: m })}
+                      />
+                    ))}
+              </View>
+
+              <Text style={st.label}>Say</Text>
+              <View style={st.chips}>
+                {FUEL_MESSAGES.map((msg) => (
+                  <Chip
+                    key={msg}
+                    label={msg}
+                    on={s.fuelMessage === msg}
+                    onPress={() => update({ fuelMessage: msg })}
+                  />
+                ))}
+              </View>
+
+              <Pressable onPress={() => say(s.fuelMessage)}>
+                <Text style={st.link}>🔊 Hear it</Text>
+              </Pressable>
+            </>
+          )}
+        </View>
       </View>
     </View>
   );
@@ -175,6 +180,7 @@ function Segmented({
 }
 
 const st = StyleSheet.create({
+  locked: { color: C.muted, fontSize: 13, textAlign: 'center', marginBottom: 16 },
   eyebrow: { color: C.muted, fontSize: 11, letterSpacing: 2, fontWeight: '600', marginBottom: 8 },
   card: {
     borderWidth: 1,
