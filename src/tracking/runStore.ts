@@ -37,6 +37,7 @@ export function beginRun(mode: RunMode = 'outdoor', strideM?: number): Promise<A
       lastGood: null,
       mileMoving: [],
       fuelCount: 0,
+      halfMarks: 0,
       paused: false,
       stillSince: null,
       movingStreak: 0,
@@ -167,4 +168,14 @@ export function finishRun(): Promise<SavedRun | null> {
 
 export async function getRunHistory(): Promise<SavedRun[]> {
   return (await readJSON<SavedRun[]>(STORAGE_KEYS.runHistory)) ?? [];
+}
+
+/** Permanently deletes a saved run and returns the runs that are left. */
+export function deleteRun(runId: string): Promise<SavedRun[]> {
+  return serial(async () => {
+    const history = (await readJSON<SavedRun[]>(STORAGE_KEYS.runHistory)) ?? [];
+    const left = history.filter((r) => r.id !== runId);
+    await AsyncStorage.setItem(STORAGE_KEYS.runHistory, JSON.stringify(left));
+    return left;
+  });
 }

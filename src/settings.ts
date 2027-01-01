@@ -6,6 +6,8 @@ export type FuelMode = 'time' | 'distance';
 
 export type Settings = {
   voiceMiles: boolean;
+  /** Say total distance (no pace) at each half mile: 0.5, 1.5, 2.5 … */
+  voiceHalfMiles: boolean;
   fuelEnabled: boolean;
   fuelMode: FuelMode;
   fuelMinutes: number;
@@ -34,6 +36,7 @@ export const FUEL_MILE_OPTIONS = [1, 2, 3, 4, 5];
 
 export const DEFAULT_SETTINGS: Settings = {
   voiceMiles: true,
+  voiceHalfMiles: false,
   fuelEnabled: true,
   fuelMode: 'time',
   fuelMinutes: 30,

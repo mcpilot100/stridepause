@@ -23,6 +23,8 @@ export type ActiveRun = {
   lastGood?: TrackPoint | null;
   /** Moving time (ms since start, pauses excluded) at which each full mile was reached. */
   mileMoving?: number[];
+  /** How many half-mile marks (0.5, 1.5, 2.5 … mi) have been passed so far. */
+  halfMarks?: number;
   /** How many fuel reminders have been given so far. */
   fuelCount?: number;
   /** Auto-pause state. */

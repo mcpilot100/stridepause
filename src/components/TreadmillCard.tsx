@@ -41,8 +41,8 @@ export function TreadmillCard({ settings }: { settings: Settings }) {
         </Text>
         <Text style={st.body}>
           {calibrated
-            ? 'To recalibrate, open any treadmill run under Saved runs and enter the real distance.'
-            : "To calibrate: run, stop, then open the run under Saved runs and enter the distance from the treadmill's screen (or a known course, like 4 laps of a track). Future runs use your real stride."}
+            ? 'To recalibrate, open any treadmill run in the History tab and enter the real distance.'
+            : "To calibrate: run, stop, then open the run in the History tab and enter the distance from the treadmill's screen (or a known course, like 4 laps of a track). Future runs use your real stride."}
         </Text>
       </View>
     </View>
